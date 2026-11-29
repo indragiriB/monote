@@ -21,11 +21,11 @@ export default function Sidebar({ filter, onFilterChange, onCreateNote, darkMode
           monote
         </span>
         <div className="flex items-center gap-1">
-          <button onClick={onToggleDark} className="btn btn-ghost p-2 rounded-lg" aria-label="Toggle theme">
+          <button onClick={onToggleDark} className="icon-btn p-1 shrink-0" aria-label="Toggle theme">
             {darkMode ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           {onClose && (
-            <button onClick={onClose} className="btn btn-ghost p-2 rounded-lg md:hidden" aria-label="Close menu">
+            <button onClick={onClose} className="icon-btn p-1 shrink-0 md:hidden" aria-label="Close menu">
               <X size={18} />
             </button>
           )}
@@ -33,7 +33,7 @@ export default function Sidebar({ filter, onFilterChange, onCreateNote, darkMode
       </div>
 
       <div className="px-4 pb-4">
-        <button onClick={onCreateNote} className="btn btn-primary w-full py-2.5">
+        <button onClick={onCreateNote} className="pill-invert w-full py-2.5">
           <Plus size={18} />
           New Note
         </button>

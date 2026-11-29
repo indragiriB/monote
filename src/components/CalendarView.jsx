@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, ListChecks, Pin, CheckCircle2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, ListChecks } from 'lucide-react'
 import { getDeadlinesInRange } from '../lib/noteQueries'
-import { toDayKey, isOverdue, isDeadlineNear } from '../lib/dates'
+import { toDayKey } from '../lib/dates'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -38,39 +38,69 @@ export default function CalendarView({ onSelectDay, onCreateNote, onOpenNote }) 
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="flex items-center justify-between mb-6">
-        <button onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} className="btn-bw p-2"><ChevronLeft size={20} /></button>
-        <span className="text-lg font-medium" style={{ color: 'var(--fg)' }}>{cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
-        <button onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))} className="btn-bw p-2"><ChevronRight size={20} /></button>
+    <div className="h-full overflow-y-auto">
+      <div className="mb-2 flex items-center justify-between">
+        <button onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} className="ctrl" aria-label="Bulan sebelumnya">
+          <ChevronLeft size={15} />
+        </button>
+        <span className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg)', fontFamily: "'JetBrains Mono', monospace" }}>
+          {cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+        </span>
+        <button onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))} className="ctrl" aria-label="Bulan berikutnya">
+          <ChevronRight size={15} />
+        </button>
       </div>
-      <div className="flex flex-col gap-3">
+
+      <div className="flex flex-col gap-2">
         {days.map((date) => {
           const key = toDayKey(date)
           const notesForDay = byDay[key] || []
           const isToday = key === todayKey
           return (
-            <div key={key} className="border p-4" style={{ borderColor: isToday ? 'var(--fg)' : 'var(--border)' }}>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <button onClick={() => onSelectDay(key)} className="text-sm font-medium underline-offset-4 hover:underline" style={{ color: 'var(--fg)' }}>
-                  {WEEKDAYS[date.getDay()]}, {date.getDate()}{isToday ? ' (Today)' : ''}
+            <div
+              key={key}
+              className="rounded-[1.35rem] border p-3"
+              style={{
+                borderColor: isToday ? 'var(--fg)' : 'var(--border)',
+                background: 'var(--panel-2)',
+              }}
+            >
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <button
+                  onClick={() => onSelectDay(key)}
+                  className="text-xs font-semibold uppercase tracking-[0.1em]"
+                  style={{ color: isToday ? 'var(--accent)' : 'var(--fg)' }}
+                >
+                  {WEEKDAYS[date.getDay()]}, {date.getDate()}{isToday ? ' · Today' : ''}
                 </button>
-                <div className="flex gap-2">
-                  <button onClick={() => addEvent(date, 'note')} className="btn-bw py-1 px-2 text-xs"><Plus size={12} /> Note</button>
-                  <button onClick={() => addEvent(date, 'checklist')} className="btn-bw py-1 px-2 text-xs"><ListChecks size={12} /> List</button>
+                <div className="flex gap-1">
+                  <button onClick={() => addEvent(date, 'note')} className="ctrl h-7 w-7" aria-label="Tambah catatan">
+                    <Plus size={12} />
+                  </button>
+                  <button onClick={() => addEvent(date, 'checklist')} className="ctrl h-7 w-7" aria-label="Tambah checklist">
+                    <ListChecks size={12} />
+                  </button>
                 </div>
               </div>
-              {notesForDay.length > 0 && (
-                <div className="flex flex-col gap-2">
+
+              {notesForDay.length > 0 ? (
+                <div className="flex flex-col">
                   {notesForDay.map((note) => (
-                    <button key={note.id} onClick={() => onOpenNote(note.id)} className="text-left text-sm py-2 border-t" style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}>
-                      <span className={note.done ? 'line-through' : ''}>{note.title || 'Untitled'}</span>
-                      <span className="ml-2 text-xs" style={{ color: 'var(--muted)', fontFamily: "'JetBrains Mono', monospace" }}>
+                    <button
+                      key={note.id}
+                      onClick={() => onOpenNote(note.id)}
+                      className="border-t py-1.5 text-left text-xs"
+                      style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                    >
+                      <span className={note.done ? 'line-through opacity-60' : ''}>{note.title || 'Untitled'}</span>
+                      <span className="ml-2 text-[9.5px] uppercase tracking-wider" style={{ color: 'var(--muted)', fontFamily: "'JetBrains Mono', monospace" }}>
                         {new Date(note.deadline).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </button>
                   ))}
                 </div>
+              ) : (
+                <p className="text-[10px] uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>Tidak ada deadline</p>
               )}
             </div>
           )

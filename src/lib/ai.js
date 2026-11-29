@@ -22,12 +22,19 @@ export async function completeNote({ title, content, tags, mode = 'append' }) {
   if (error) {
     // For non-2xx responses supabase-js puts the raw Response on
     // error.context — pull our function's own message out of it if present.
-    let message = error.message
+    let message = error.message || 'AI gagal.'
     try {
       const body = await error.context?.json?.()
       if (body?.error) message = body.error
     } catch {
       /* body wasn't JSON — keep the generic message */
+    }
+
+    const status = error.context?.status
+    if (status === 404 || /not found|failed to send a request/i.test(message)) {
+      message = 'Fungsi AI belum tersedia di server. Deploy Edge Function "ai-complete" lebih dulu.'
+    } else if (!status && /failed|network|fetch|offline/i.test(message)) {
+      message = 'Tidak bisa menghubungi server AI. Periksa koneksi internet lalu coba lagi.'
     }
     throw new Error(message)
   }

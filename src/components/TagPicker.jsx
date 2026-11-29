@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { Plus, Check, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Plus, Check, Trash2, X, Tag as TagIcon } from 'lucide-react'
 import { TAG_PALETTE, nextTagColor } from '../lib/tagColors'
 
 export default function TagPicker({ allTags, selectedTags = [], onToggle, onCreateTag, onDeleteTag }) {
@@ -7,18 +8,18 @@ export default function TagPicker({ allTags, selectedTags = [], onToggle, onCrea
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [newColor, setNewColor] = useState(() => nextTagColor(allTags.length))
-  const ref = useRef(null)
 
   useEffect(() => {
-    function handleClickOutside(e) {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false)
-        setCreating(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    if (!open) return
+    function onKey(e) { if (e.key === 'Escape') close() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  function close() {
+    setOpen(false)
+    setCreating(false)
+  }
 
   async function handleCreate(e) {
     e.preventDefault()
@@ -31,107 +32,111 @@ export default function TagPicker({ allTags, selectedTags = [], onToggle, onCrea
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="pill inline-flex items-center gap-1 px-2.5 py-1 md:px-2 md:py-0.5 text-xs md:text-[11px] uppercase tracking-[0.1em] text-ink-500"
+        onClick={() => setOpen(true)}
+        className="pill-ghost"
       >
-        <Plus size={14} className="md:w-[11px] md:h-[11px]" /> Tag
+        <Plus size={12} /> Tag
       </button>
 
-      {open && (
-        // Mobile: centered modal with backdrop (an `absolute` dropdown can
-        // get clipped/pushed off-screen when the trigger sits near an
-        // edge). Desktop (`md:`): normal inline dropdown under the trigger.
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 md:absolute md:inset-auto md:z-50 md:mt-1 md:bg-transparent md:backdrop-blur-none md:p-0"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setOpen(false)
-              setCreating(false)
-            }
-          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih tag"
+          className="animate-fade fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-3 backdrop-blur-md md:items-center md:p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) close() }}
         >
           <div
-            className="glass-strong w-72 md:w-56 max-w-full rounded-[1.75rem] max-h-[70vh] md:max-h-72 overflow-y-auto"
+            className="animate-rise w-full max-w-sm rounded-[2rem] border p-3"
+            style={{ background: 'var(--panel)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            {allTags.length === 0 && !creating && (
-              <p className="px-4 py-4 text-sm md:text-xs text-ink-500">Belum ada tag.</p>
-            )}
+            <div className="flex items-center justify-between px-2 pb-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: 'var(--fg)', color: 'var(--bg)' }}>
+                  <TagIcon size={15} />
+                </span>
+                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tag</p>
+              </div>
+              <button type="button" onClick={close} className="ctrl" aria-label="Tutup">
+                <X size={15} />
+              </button>
+            </div>
 
-            {allTags.map((t) => {
-              const active = selectedTags.includes(t.name)
-              return (
-                // A <div>, not a <button> — the delete action below needs
-                // its own <button>, and a button can't validly nest one.
-                <div
-                  key={t.id}
-                  className="w-full flex items-center gap-1 hover:bg-white/50 dark:hover:bg-white/[0.06] transition-colors"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onToggle(t.name, !active)}
-                    className="flex-1 flex items-center justify-between gap-2 px-4 py-3 md:py-2 text-sm md:text-xs min-w-0"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 md:w-2 md:h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: t.color, boxShadow: `0 0 8px ${t.color}66` }}
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </span>
-                    {active && <Check size={16} className="md:w-3 md:h-3 shrink-0 text-accent" />}
-                  </button>
-                  {onDeleteTag && (
+            <div className="max-h-[50vh] space-y-1 overflow-y-auto pb-1">
+              {allTags.length === 0 && !creating && (
+                <p className="px-3 py-4 text-sm" style={{ color: 'var(--muted)' }}>Belum ada tag.</p>
+              )}
+
+              {allTags.map((t) => {
+                const active = selectedTags.includes(t.name)
+                return (
+                  <div key={t.id} className="flex items-center gap-1 rounded-xl transition-colors hover:bg-[var(--panel-2)]">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm(`Hapus tag "${t.name}"? Tag ini akan dilepas dari semua note.`)) {
-                          onDeleteTag(t.id, t.name)
-                        }
-                      }}
-                      className="p-2 mr-2 text-ink-500 hover:text-accent shrink-0"
-                      aria-label={`Hapus tag ${t.name}`}
+                      onClick={() => onToggle(t.name, !active)}
+                      className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2.5 text-left text-sm"
+                      style={{ color: 'var(--fg)' }}
                     >
-                      <Trash2 size={14} className="md:w-3 md:h-3" />
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: t.color, boxShadow: `0 0 8px ${t.color}66` }}
+                        />
+                        <span className="truncate">{t.name}</span>
+                      </span>
+                      {active && <Check size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />}
                     </button>
-                  )}
-                </div>
-              )
-            })}
+                    {onDeleteTag && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Hapus tag "${t.name}"? Tag ini akan dilepas dari semua catatan.`)) {
+                            onDeleteTag(t.id, t.name)
+                          }
+                        }}
+                        className="p-2 pr-3"
+                        style={{ color: 'var(--muted)' }}
+                        aria-label={`Hapus tag ${t.name}`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
 
-            <div className="border-t border-hair">
+            <div className="mt-1 border-t pt-2" style={{ borderColor: 'var(--border)' }}>
               {creating ? (
-                <form onSubmit={handleCreate} className="p-3 space-y-2.5 md:space-y-2">
+                <form onSubmit={handleCreate} className="space-y-2.5 p-1">
                   <input
                     autoFocus
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Nama tag baru"
-                    className="glass-input w-full px-3 py-2 md:py-1.5 outline-none text-sm md:text-xs"
+                    className="field-box"
                   />
-                  <div className="flex flex-wrap gap-2 md:gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {TAG_PALETTE.map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => setNewColor(c)}
-                        className="w-7 h-7 md:w-5 md:h-5 rounded-full border-2 transition-transform hover:scale-110"
+                        className="h-7 w-7 rounded-full border-2 transition-transform hover:scale-110"
                         style={{
                           backgroundColor: c,
-                          borderColor: newColor === c ? '#d71921' : 'transparent',
-                          boxShadow: newColor === c ? '0 0 0 2px rgba(215, 25, 33, 0.2)' : undefined,
+                          borderColor: newColor === c ? 'var(--fg)' : 'transparent',
+                          boxShadow: newColor === c ? '0 0 0 2px var(--panel)' : undefined,
                         }}
                         aria-label={`Pilih warna ${c}`}
                       />
                     ))}
                   </div>
-                  <button
-                    type="submit"
-                    className="pill pill-invert w-full py-2.5 md:py-1.5 text-[10px] uppercase tracking-[0.12em]"
-                  >
+                  <button type="submit" className="pill-invert w-full py-2.5 text-[10px] uppercase tracking-[0.12em]">
                     Tambah Tag
                   </button>
                 </form>
@@ -139,15 +144,17 @@ export default function TagPicker({ allTags, selectedTags = [], onToggle, onCrea
                 <button
                   type="button"
                   onClick={() => setCreating(true)}
-                  className="w-full flex items-center gap-2 px-4 py-3 md:py-2 text-sm md:text-xs text-ink-500 hover:bg-white/50 dark:hover:bg-white/[0.06] transition-colors"
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--panel-2)]"
+                  style={{ color: 'var(--muted)' }}
                 >
-                  <Plus size={16} className="md:w-3 md:h-3" /> Buat tag baru
+                  <Plus size={15} /> Buat tag baru
                 </button>
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </div>
+    </>
   )
 }

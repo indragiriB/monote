@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { Sparkles, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Sparkles, Loader2, Plus, RefreshCw, X } from 'lucide-react'
 
 const OPTIONS = [
   {
@@ -16,17 +17,21 @@ const OPTIONS = [
   },
 ]
 
+/**
+ * The trigger lives in the editor toolbar, which is a scrollable container.
+ * An absolutely-positioned dropdown gets clipped by it (that was the bug:
+ * the AI menu never appeared). So the menu is rendered in a portal attached
+ * to <body> as a fixed overlay — it can never be clipped or pushed off-screen.
+ */
 export default function AiMenu({ loading, onPick }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef(null)
 
   useEffect(() => {
-    function handleClickOutside(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    if (!open) return
+    function onKey(e) { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
 
   function pick(mode) {
     setOpen(false)
@@ -34,57 +39,78 @@ export default function AiMenu({ loading, onPick }) {
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(true)}
         disabled={loading}
-        className="pill flex items-center gap-1.5 px-3 py-3 md:px-2.5 md:py-2 text-sm md:text-[11px] uppercase tracking-[0.12em] text-ink-500 disabled:opacity-60"
-        aria-label="Menu AI"
+        className="ctrl ctrl-accent"
+        aria-label="Buka menu AI"
+        aria-haspopup="dialog"
         aria-expanded={open}
+        title="AI"
       >
-        {loading ? (
-          <Loader2 size={18} className="md:w-3.5 md:h-3.5 animate-spin text-accent" />
-        ) : (
-          <Sparkles size={18} className="md:w-3.5 md:h-3.5 text-accent" />
-        )}
-        AI
+        {loading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
       </button>
 
-      {open && (
-        // Mobile: centered modal with a backdrop (an `absolute` dropdown can be
-        // pushed off-screen near an edge). Desktop (`md:`): dropdown under the
-        // button, right-aligned so it never runs past the editor's right edge.
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 md:absolute md:inset-auto md:right-0 md:top-full md:mt-1 md:bg-transparent md:backdrop-blur-none md:p-0"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false)
-          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu AI"
+          className="animate-fade fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-3 backdrop-blur-md md:items-center md:p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) setOpen(false) }}
         >
           <div
-            className="glass-strong w-80 md:w-72 max-w-full rounded-[1.75rem] overflow-hidden"
+            className="animate-rise w-full max-w-md rounded-[2rem] border p-3 md:p-4"
+            style={{ background: 'var(--panel)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            {OPTIONS.map(({ mode, icon: Icon, title, desc }, i) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => pick(mode)}
-                className={`w-full text-left px-4 py-3.5 hover:bg-white/50 dark:hover:bg-white/[0.06] transition-colors ${
-                  i > 0 ? 'border-t border-hair' : ''
-                }`}
-              >
-                <span className="flex items-center gap-2 text-sm md:text-xs font-bold">
-                  <Icon size={16} className="md:w-3.5 md:h-3.5 shrink-0 text-accent" /> {title}
+            <div className="flex items-center justify-between px-2 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: '#fff' }}>
+                  <Sparkles size={16} />
                 </span>
-                <span className="mt-1 block text-xs md:text-[11px] text-ink-500 normal-case tracking-normal">
-                  {desc}
-                </span>
+                <div>
+                  <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>AI Assistant</p>
+                  <p className="text-[11px]" style={{ color: 'var(--muted)' }}>Bantu lengkapi catatanmu</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} className="ctrl" aria-label="Tutup menu AI">
+                <X size={15} />
               </button>
-            ))}
+            </div>
+
+            <div className="space-y-2">
+              {OPTIONS.map(({ mode, icon: Icon, title, desc }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => pick(mode)}
+                  disabled={loading}
+                  className="group flex w-full items-start gap-3 rounded-[1.35rem] border p-4 text-left transition-all hover:-translate-y-0.5"
+                  style={{ borderColor: 'var(--border)', background: 'var(--panel-2)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--fg)' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)' }}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--fg)', color: 'var(--bg)' }}>
+                    <Icon size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold leading-tight" style={{ color: 'var(--fg)' }}>{title}</span>
+                    <span className="mt-1 block text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>{desc}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <p className="px-2 pt-3 text-[11px]" style={{ color: 'var(--muted)' }}>
+              Butuh koneksi internet. Hasil AI bisa di-Undo.
+            </p>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </div>
+    </>
   )
 }

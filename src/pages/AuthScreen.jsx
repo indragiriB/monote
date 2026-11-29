@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { Sparkles } from 'lucide-react'
 
 export default function AuthScreen() {
   const [email, setEmail] = useState('')
@@ -16,31 +17,75 @@ export default function AuthScreen() {
     const { error } = await fn
     setLoading(false)
     if (error) setStatus(error.message)
-    else if (mode === 'sign-up') setStatus('Check your email to confirm your account.')
+    else if (mode === 'sign-up') setStatus('Cek email untuk konfirmasi akun.')
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
-      <form onSubmit={handleSubmit} className="w-full max-w-sm">
-        <h1 className="text-4xl font-semibold tracking-tight mb-2" style={{ color: 'var(--fg)' }}>monote</h1>
-        <p className="text-sm mb-10" style={{ color: 'var(--muted)' }}>Write. Think. Keep it simple.</p>
+    <div className="flex min-h-screen items-center justify-center p-4" style={{ background: 'var(--bg)' }}>
+      <div className="w-full max-w-sm">
+        {/* Brand tile */}
+        <div className="mb-6 flex items-center gap-3">
+          <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[1rem]" style={{ background: 'var(--fg)', color: 'var(--bg)' }}>
+            <span className="dot-pattern absolute inset-0 opacity-50" style={{ '--dot': 'var(--bg)' }} />
+            <span className="relative text-xl font-bold leading-none">m</span>
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--fg)' }}>monote</h1>
+            <p className="text-[10px] uppercase tracking-[0.28em]" style={{ color: 'var(--muted)' }}>write · think · keep</p>
+          </div>
+        </div>
 
-        <label className="block text-xs font-medium uppercase tracking-wider mb-2" style={{ color: 'var(--muted)' }}>Email</label>
-        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input-line mb-6" />
+        <div className="panel p-5 md:p-6">
+          <div className="mb-5 flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: '#fff' }}>
+              <Sparkles size={14} />
+            </span>
+            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+              {mode === 'sign-in' ? 'Masuk ke akunmu' : 'Buat akun baru'}
+            </p>
+          </div>
 
-        <label className="block text-xs font-medium uppercase tracking-wider mb-2" style={{ color: 'var(--muted)' }}>Password</label>
-        <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="input-line mb-6" />
+          <form onSubmit={handleSubmit}>
+            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: 'var(--muted)' }}>Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="kamu@email.com"
+              className="field-box mb-4"
+            />
 
-        {status && <p className="text-sm mb-4" style={{ color: 'var(--muted)' }}>{status}</p>}
+            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: 'var(--muted)' }}>Password</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="field-box mb-4"
+            />
 
-        <button type="submit" disabled={loading} className="btn-bw-solid w-full py-3">
-          {loading ? 'Please wait...' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
-        </button>
+            {status && (
+              <p className="mb-4 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--panel-2)', color: 'var(--muted)' }}>{status}</p>
+            )}
 
-        <button type="button" onClick={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')} className="w-full text-sm mt-6 underline" style={{ color: 'var(--muted)' }}>
-          {mode === 'sign-in' ? 'Need an account? Sign up' : 'Already have an account? Sign in'}
-        </button>
-      </form>
+            <button type="submit" disabled={loading} className="pill-invert w-full py-3">
+              {loading ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
+            className="mt-5 w-full text-center text-xs underline underline-offset-4"
+            style={{ color: 'var(--muted)' }}
+          >
+            {mode === 'sign-in' ? 'Belum punya akun? Sign up' : 'Sudah punya akun? Sign in'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
